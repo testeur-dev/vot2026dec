@@ -235,7 +235,7 @@
         (function() {
             'use strict';
             const SUPABASE_URL = 'https://kvdcvltjpckcekgfjcfh.supabase.co';
-            const SUPABASE_KEY = 'sb_publishable_XlCTC4kbgnOQjWYE8Lv1SQ_c5v1HGcY';
+            const SUPABASE_KEY = 'sb_publishable_IUMkKBeqbTVLcdh4fGzsTg_B9iNS3_t';
             const RESOLVE_ORPHAN_URL = `${SUPABASE_URL}/functions/v1/resolve-orphan`;
 
             if (typeof window.supabase === 'undefined') return;
