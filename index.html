@@ -1,1 +1,989 @@
 
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dénombrement & Combinatoire — Cours interactif</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-alt: #111a2e;
+    --panel: #16223b;
+    --panel-2: #1d2b49;
+    --text: #e6eefc;
+    --muted: #9fb0cc;
+    --accent: #4aa3ff;
+    --accent-2: #38d39f;
+    --accent-3: #ffb454;
+    --danger: #ff6b6b;
+    --border: #24344f;
+    --shadow: 0 8px 24px rgba(0,0,0,.35);
+    --radius: 14px;
+    --sidebar-w: 280px;
+  }
+  [data-theme="light"] {
+    --bg: #f4f7fb;
+    --bg-alt: #e9eef7;
+    --panel: #ffffff;
+    --panel-2: #f0f4fb;
+    --text: #12203a;
+    --muted: #5a6b88;
+    --accent: #1b6fd6;
+    --accent-2: #128a62;
+    --accent-3: #b87400;
+    --danger: #c0392b;
+    --border: #d6dfec;
+    --shadow: 0 8px 24px rgba(20,40,80,.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    transition: background .3s, color .3s;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  code, .mono { font-family: "JetBrains Mono", "Fira Code", Consolas, monospace; }
+  .katex { font-size: 1.02em; }
+
+  /* ---------- LAYOUT ---------- */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    padding: 18px 14px;
+    overflow-y: auto;
+    transition: transform .3s ease, width .3s ease;
+    z-index: 50;
+  }
+  .sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w))); }
+  .main {
+    flex: 1;
+    margin-left: var(--sidebar-w);
+    transition: margin-left .3s ease;
+    padding: 0 0 60px 0;
+  }
+  .main.expanded { margin-left: 0; }
+
+  /* ---------- TOPBAR ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .icon-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: background .2s, transform .1s;
+  }
+  .icon-btn:hover { background: var(--accent); color: #fff; }
+  .icon-btn:active { transform: scale(.95); }
+  .topbar h1 {
+    font-size: 1.05rem; margin: 0; font-weight: 600;
+    color: var(--text);
+  }
+  .topbar .spacer { flex: 1; }
+  .badge {
+    font-size: .72rem; padding: 4px 10px; border-radius: 999px;
+    background: var(--accent); color: #fff; font-weight: 600;
+  }
+
+  /* ---------- SIDEBAR NAV ---------- */
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 18px; padding: 0 6px;
+  }
+  .brand .logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: #fff; font-weight: 800;
+  }
+  .brand small { color: var(--muted); display: block; font-size: .72rem; }
+  .nav-section { margin: 14px 0 6px; font-size: .7rem; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted); padding: 0 8px; }
+  .nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 10px;
+    color: var(--text); font-size: .92rem;
+    margin-bottom: 2px;
+    transition: background .15s, color .15s;
+  }
+  .nav a:hover { background: var(--panel-2); color: var(--accent); }
+  .nav a.active { background: var(--accent); color: #fff; }
+  .nav a .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0;
+  }
+  .nav a.active .dot { background: #fff; }
+
+  /* ---------- CONTENT ---------- */
+  .content { max-width: 1000px; margin: 0 auto; padding: 26px 22px; }
+  section { scroll-margin-top: 80px; margin-bottom: 44px; }
+  h2.section-title {
+    font-size: 1.5rem; margin: 0 0 6px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2.section-title .num {
+    background: var(--accent); color: #fff;
+    width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center; font-size: .95rem; font-weight: 700;
+  }
+  .section-sub { color: var(--muted); margin: 0 0 18px; font-size: .95rem; }
+  h3 { font-size: 1.12rem; margin: 22px 0 8px; color: var(--text); }
+  h4 { font-size: 1rem; margin: 14px 0 6px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin: 14px 0;
+    box-shadow: var(--shadow);
+  }
+  .card.accent { border-left: 4px solid var(--accent); }
+  .card.green { border-left: 4px solid var(--accent-2); }
+  .card.orange { border-left: 4px solid var(--accent-3); }
+  .card.red { border-left: 4px solid var(--danger); }
+  .card .label {
+    display: inline-block; font-size: .7rem; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 6px; margin-bottom: 8px;
+  }
+  .label.blue { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .label.green { background: color-mix(in srgb, var(--accent-2) 18%, transparent); color: var(--accent-2); }
+  .label.orange { background: color-mix(in srgb, var(--accent-3) 18%, transparent); color: var(--accent-3); }
+  .label.red { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+
+  .formula {
+    background: var(--bg-alt);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 10px 0;
+    font-size: 1.02em;
+    overflow-x: auto;
+  }
+  ul, ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  .muted { color: var(--muted); }
+  .pill {
+    display: inline-block; font-size: .75rem; padding: 2px 9px;
+    border-radius: 999px; background: var(--panel-2); color: var(--muted);
+    margin: 2px 4px 2px 0;
+  }
+
+  /* ---------- TABLE ---------- */
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: .92rem; }
+  th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--panel-2); color: var(--accent); font-weight: 600; }
+  tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+
+  /* ---------- PEDAGOGICAL STEP ---------- */
+  .step {
+    display: flex; gap: 14px; align-items: flex-start;
+    margin: 14px 0; padding: 14px 16px;
+    background: var(--panel-2);
+    border-radius: 12px;
+    border-left: 4px solid var(--accent);
+  }
+  .step .circle {
+    flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-weight: 700;
+  }
+  .step h4 { margin: 0 0 4px; font-size: 1rem; }
+  .step p { margin: 0; font-size: .93rem; }
+
+  .analogy {
+    background: color-mix(in srgb, var(--accent-3) 10%, var(--panel));
+    border-left: 4px solid var(--accent-3);
+    padding: 12px 16px; border-radius: 10px; margin: 12px 0;
+  }
+  .analogy strong { color: var(--accent-3); }
+
+  .example {
+    background: color-mix(in srgb, var(--accent-2) 8%, var(--panel));
+    border-left: 4px solid var(--accent-2);
+    padding: 12px 16px; border-radius: 10px; margin: 12px 0;
+  }
+  .example strong { color: var(--accent-2); }
+
+  .pitfall {
+    background: color-mix(in srgb, var(--danger) 10%, var(--panel));
+    border-left: 4px solid var(--danger);
+    padding: 12px 16px; border-radius: 10px; margin: 12px 0;
+  }
+  .pitfall strong { color: var(--danger); }
+
+  /* ---------- QCM ---------- */
+  .qcm-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .qcm-q { font-size: 1.05rem; font-weight: 600; margin-bottom: 14px; }
+  .qcm-q .qnum {
+    display: inline-block; background: var(--accent); color: #fff;
+    border-radius: 8px; padding: 2px 10px; font-size: .8rem; margin-right: 8px;
+  }
+  .qcm-options { display: grid; gap: 10px; }
+  .qcm-option {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .1s;
+    text-align: left;
+    color: var(--text);
+    font-size: .95rem;
+    width: 100%;
+  }
+  .qcm-option:hover { border-color: var(--accent); }
+  .qcm-option:active { transform: scale(.99); }
+  .qcm-option .marker {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--muted); flex-shrink: 0;
+    display: grid; place-items: center; font-weight: 700; font-size: .8rem;
+    color: var(--muted);
+  }
+  .qcm-option.correct {
+    background: color-mix(in srgb, var(--accent-2) 20%, var(--panel-2));
+    border-color: var(--accent-2);
+  }
+  .qcm-option.correct .marker { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  .qcm-option.wrong {
+    background: color-mix(in srgb, var(--danger) 18%, var(--panel-2));
+    border-color: var(--danger);
+  }
+  .qcm-option.wrong .marker { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .qcm-option:disabled { cursor: default; }
+
+  .qcm-explanation {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+    border-left: 4px solid var(--accent);
+    font-size: .93rem;
+    display: none;
+  }
+  .qcm-explanation.show { display: block; animation: fadeIn .3s ease; }
+  .qcm-explanation strong { color: var(--accent); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .qcm-controls {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; margin-top: 18px; flex-wrap: wrap;
+  }
+  .btn {
+    border: none; border-radius: 10px; padding: 10px 18px;
+    font-weight: 600; font-size: .9rem; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: background .2s, transform .1s, opacity .2s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: color-mix(in srgb, var(--accent) 80%, #000); }
+  .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-success { background: var(--accent-2); color: #fff; }
+
+  .result-screen { display: none; text-align: center; padding: 30px 20px; }
+  .result-screen.show { display: block; }
+  .result-screen .big { font-size: 3rem; font-weight: 800; color: var(--accent-2); }
+  .result-screen .msg { font-size: 1.1rem; margin: 10px 0 20px; }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(calc(-1 * var(--sidebar-w))); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5);
+      z-index: 45; display: none;
+    }
+    .overlay.show { display: block; }
+  }
+  @media (min-width: 901px) {
+    .overlay { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">∪</div>
+      <div>
+        <strong>Dénombrement</strong>
+        <small>Combinatoire pas à pas</small>
+      </div>
+    </div>
+    <div class="nav-section">Navigation</div>
+    <nav class="nav" id="nav">
+      <a href="#intro" class="active"><span class="dot"></span>Introduction</a>
+      <a href="#fonction-carac"><span class="dot"></span>Fonction caractéristique</a>
+      <a href="#theoreme"><span class="dot"></span>Théorème : 2ⁿ parties</a>
+      <a href="#preuve"><span class="dot"></span>Preuve pas à pas</a>
+      <a href="#exemple"><span class="dot"></span>Exemple concret E = {1..5}</a>
+      <a href="#autres"><span class="dot"></span>Permutations, arrangements...</a>
+      <a href="#qcm"><span class="dot"></span>QCM interactif</a>
+    </nav>
+    <div class="nav-section" style="margin-top:22px;">Raccourcis</div>
+    <nav class="nav">
+      <a href="#formulaire"><span class="dot"></span>Formulaire</a>
+      <a href="#astuces"><span class="dot"></span>Astuces & pièges</a>
+    </nav>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main" id="main">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSidebar" title="Menu">☰</button>
+      <h1>Dénombrement & Combinatoire</h1>
+      <div class="spacer"></div>
+      <span class="badge">Faculté des Sciences</span>
+      <button class="icon-btn" id="toggleTheme" title="Thème">🌙</button>
+    </div>
+
+    <div class="content">
+
+      <!-- ================= INTRO ================= -->
+      <section id="intro">
+        <h2 class="section-title"><span class="num">i</span>Introduction</h2>
+        <p class="section-sub">Comprendre la fonction caractéristique et le dénombrement, pas à pas, avec des analogies et des exemples concrets.</p>
+
+        <div class="card accent">
+          <span class="label blue">Objectif</span>
+          <h4>Pourquoi ce cours ?</h4>
+          <p>Le dénombrement consiste à <strong>compter</strong> des objets (parties d'un ensemble, arrangements, permutations, combinaisons). La <strong>fonction caractéristique</strong> est un outil central : elle transforme un sous-ensemble en une fonction très simple, ce qui permet de <strong>prouver</strong> des théorèmes de dénombrement (comme le fameux <strong>2ⁿ</strong>).</p>
+        </div>
+
+        <div class="analogy">
+          <strong>Analogie :</strong> Imaginez une <em>liste d'invités</em> à une fête. Chaque personne est soit <em>présente</em> (notée 1), soit <em>absente</em> (notée 0). Un sous-ensemble, c'est simplement le résultat de ces choix pour chaque personne. La fonction caractéristique encode ces choix.
+        </div>
+      </section>
+
+      <!-- ================= FONCTION CARACTÉRISTIQUE ================= -->
+      <section id="fonction-carac">
+        <h2 class="section-title"><span class="num">1</span>La fonction caractéristique</h2>
+        <p class="section-sub">Comprendre ce qu'elle est, pourquoi elle vaut 0 ou 1, et comment l'utiliser.</p>
+
+        <div class="card accent">
+          <span class="label blue">Définition</span>
+          <h4>Définition de χ<sub>A</sub></h4>
+          <p>Soit $E$ un ensemble et $A \subseteq E$ un sous-ensemble. La <strong>fonction caractéristique</strong> de $A$ (aussi appelée <em>indicatrice</em>) est la fonction $\chi_A : E \to \{0,1\}$ définie par :</p>
+          <div class="formula">$$\chi_A(x) = \begin{cases} 1 & \text{si } x \in A \\ 0 & \text{si } x \notin A \end{cases}$$</div>
+        </div>
+
+        <div class="step">
+          <div class="circle">1</div>
+          <div>
+            <h4>Pourquoi $\{0,1\}$ ?</h4>
+            <p>On a exactement <strong>deux réponses possibles</strong> à la question « $x$ appartient-il à $A$ ? » : oui (1) ou non (0). C'est un <strong>codage binaire</strong> de l'appartenance. Ce n'est pas un choix arbitraire : $\{0,1\}$ est l'ensemble le plus simple qui distingue deux états. En informatique, c'est exactement un <strong>booléen</strong> (vrai/faux).</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="circle">2</div>
+          <div>
+            <h4>Interprétation : χ<sub>A</sub> « teste » l'appartenance</h4>
+            <p>Pour chaque élément $x$ de $E$, on lui associe une étiquette : $1$ si $x$ est dans $A$, $0$ sinon. Connaître $\chi_A$ sur tout $E$, c'est connaître $A$ entièrement. Autrement dit, <strong>la fonction caractérise le sous-ensemble</strong> (d'où son nom).</p>
+          </div>
+        </div>
+
+        <div class="analogy">
+          <strong>Analogie du détecteur :</strong> $\chi_A$ est comme un détecteur de présence. Si vous entrez dans $A$, le détecteur affiche $1$ ; sinon il affiche $0$. La fonction est donc un <em>test d'appartenance</em>.
+        </div>
+
+        <div class="example">
+          <strong>Exemple 1 :</strong> $E = \{1,2,3,4,5\}$ et $A = \{2,4\}$. Alors :
+          <ul>
+            <li>$\chi_A(1) = 0$ (car $1 \notin A$)</li>
+            <li>$\chi_A(2) = 1$ (car $2 \in A$)</li>
+            <li>$\chi_A(3) = 0$</li>
+            <li>$\chi_A(4) = 1$</li>
+            <li>$\chi_A(5) = 0$</li>
+          </ul>
+          On peut représenter $\chi_A$ comme le <strong>vecteur</strong> $(0,1,0,1,0)$. C'est un mot binaire de longueur $5$.
+        </div>
+
+        <div class="step">
+          <div class="circle">3</div>
+          <div>
+            <h4>Propriété clé : χ<sub>A</sub> est une bijection</h4>
+            <p>À chaque sous-ensemble $A \subseteq E$ correspond <strong>une unique</strong> fonction caractéristique $\chi_A$. Réciproquement, à chaque fonction $f : E \to \{0,1\}$ correspond <strong>un unique</strong> sous-ensemble $A = \{x \in E : f(x) = 1\}$. C'est cette correspondance <strong>biunivoque</strong> qui permet de compter les parties de $E$ en comptant les fonctions de $E$ dans $\{0,1\}$.</p>
+          </div>
+        </div>
+
+        <div class="pitfall">
+          <strong>Piège classique :</strong> Ne pas confondre $\chi_A(x)$ (une valeur, $0$ ou $1$) avec $A$ (un ensemble). $\chi_A$ est une <em>fonction</em>, $A$ est un <em>ensemble</em>. Mais les deux se correspondent parfaitement grâce à la bijection ci-dessus.
+        </div>
+
+        <div class="card green">
+          <span class="label green">Résumé visuel</span>
+          <h4>Fonction caractéristique en un coup d'œil</h4>
+          <table>
+            <tr><th>Objet</th><th>Type</th><th>Exemple</th></tr>
+            <tr><td>$E$</td><td>Ensemble fini</td><td>$\{1,2,3,4,5\}$</td></tr>
+            <tr><td>$A$</td><td>Sous-ensemble de $E$</td><td>$\{2,4\}$</td></tr>
+            <tr><td>$\chi_A$</td><td>Fonction $E \to \{0,1\}$</td><td>$(0,1,0,1,0)$</td></tr>
+            <tr><td>$x \in A$ ?</td><td>Test d'appartenance</td><td>$\chi_A(2) = 1$</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= THÉORÈME ================= -->
+      <section id="theoreme">
+        <h2 class="section-title"><span class="num">2</span>Théorème : il y a 2ⁿ parties</h2>
+        <p class="section-sub">Pourquoi un ensemble à $n$ éléments possède exactement $2^n$ sous-ensembles ?</p>
+
+        <div class="card accent">
+          <span class="label blue">Théorème</span>
+          <h4>Théorème 1.3.5</h4>
+          <p>Soit $E$ un ensemble fini de cardinal $n$. L'ensemble $\mathcal{P}(E)$ des parties de $E$ vérifie :</p>
+          <div class="formula">$$\operatorname{card}(\mathcal{P}(E)) = 2^{\operatorname{card}(E)} = 2^n$$</div>
+        </div>
+
+        <div class="step">
+          <div class="circle">1</div>
+          <div>
+            <h4>Idée intuitive du comptage</h4>
+            <p>Construire un sous-ensemble $A$ de $E$, c'est décider, <strong>pour chaque élément de $E$</strong>, s'il est dans $A$ ou non. Pour un élément : <strong>2 choix</strong> (oui/non). Pour $n$ éléments : $2 \times 2 \times \cdots \times 2 = 2^n$ choix au total.</p>
+          </div>
+        </div>
+
+        <div class="analogy">
+          <strong>Analogie des interrupteurs :</strong> Imaginez $n$ interrupteurs, chacun correspondant à un élément de $E$. Chaque interrupteur a 2 positions (allumé = dans $A$, éteint = hors de $A$). Le nombre de configurations possibles est $2^n$.
+        </div>
+
+        <div class="card green">
+          <span class="label green">Tableau</span>
+          <h4>Nombre de parties selon $n$</h4>
+          <table>
+            <tr><th>$n$</th><th>$2^n$</th><th>Exemple</th></tr>
+            <tr><td>0</td><td>1</td><td>$E = \varnothing$ : une seule partie ($\varnothing$)</td></tr>
+            <tr><td>1</td><td>2</td><td>$\{a\}$ : $\varnothing$, $\{a\}$</td></tr>
+            <tr><td>2</td><td>4</td><td>$\{a,b\}$ : $\varnothing$, $\{a\}$, $\{b\}$, $\{a,b\}$</td></tr>
+            <tr><td>3</td><td>8</td><td>$\{a,b,c\}$ : 8 parties</td></tr>
+            <tr><td>5</td><td>32</td><td>$\{1,2,3,4,5\}$ : 32 parties</td></tr>
+            <tr><td>10</td><td>1024</td><td>—</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= PREUVE ================= -->
+      <section id="preuve">
+        <h2 class="section-title"><span class="num">3</span>Preuve pas à pas</h2>
+        <p class="section-sub">Décomposition de la démonstration du théorème en étapes simples.</p>
+
+        <div class="step">
+          <div class="circle">1</div>
+          <div>
+            <h4>On définit une application φ</h4>
+            <p>On considère l'application $\varphi : \mathcal{P}(E) \to \{0,1\}^E$ qui, à chaque partie $A$ de $E$, associe sa fonction caractéristique $\chi_A$. Autrement dit :</p>
+            <div class="formula">$$\varphi(A) = \chi_A$$</div>
+            <p>L'ensemble d'arrivée $\{0,1\}^E$ est l'ensemble de <strong>toutes les fonctions</strong> de $E$ vers $\{0,1\}$.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="circle">2</div>
+          <div>
+            <h4>φ est bien définie</h4>
+            <p>Pour chaque $A \subseteq E$, on peut construire $\chi_A$. Donc $\varphi$ est définie sur tout $\mathcal{P}(E)$, et l'image est bien dans $\{0,1\}^E$. C'est immédiat, mais il faut le dire.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="circle">3</div>
+          <div>
+            <h4>Injection : φ(A) = φ(B) ⇒ A = B</h4>
+            <p>Si deux parties $A$ et $B$ ont la même fonction caractéristique ($\chi_A = \chi_B$), alors pour tout $x \in E$ :</p>
+            <div class="formula">$$\chi_A(x) = \chi_B(x) \iff (x \in A \iff x \in B)$$</div>
+            <p>Ceci signifie exactement $A = B$. Donc $\varphi$ est <strong>injective</strong> : deux parties distinctes ont des caractéristiques distinctes.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="circle">4</div>
+          <div>
+            <h4>Surjection : toute fonction f : E → {0,1} provient d'une partie</h4>
+            <p>Soit $f \in \{0,1\}^E$ (une fonction quelconque à valeurs dans $\{0,1\}$). On pose :</p>
+            <div class="formula">$$A = \{x \in E : f(x) = 1\}$$</div>
+            <p>Alors $\chi_A = f$ : en effet, pour tout $x$, $\chi_A(x) = 1 \iff x \in A \iff f(x) = 1$. Donc toute fonction $f$ est l'image d'une partie $A$ par $\varphi$. $\varphi$ est <strong>surjective</strong>.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="circle">5</div>
+          <div>
+            <h4>Conclusion : φ est bijective</h4>
+            <p>Injective et surjective $\Rightarrow$ bijective. Donc $\mathcal{P}(E)$ et $\{0,1\}^E$ ont même cardinal :</p>
+            <div class="formula">$$\operatorname{card}(\mathcal{P}(E)) = \operatorname{card}(\{0,1\}^E) = 2^{\operatorname{card}(E)}$$</div>
+            <p>La dernière égalité vient du fait que $\{0,1\}^E$ est l'ensemble des applications de $E$ (à $n$ éléments) vers $\{0,1\}$ (à 2 éléments), et qu'il y a $2^n$ telles applications.</p>
+          </div>
+        </div>
+
+        <div class="pitfall">
+          <strong>Piège :</strong> L'égalité $\operatorname{card}(\{0,1\}^E) = 2^n$ vient du produit cartésien : chaque élément de $E$ a 2 choix indépendants, donc $2 \times 2 \times \cdots \times 2 = 2^n$.
+        </div>
+      </section>
+
+      <!-- ================= EXEMPLE ================= -->
+      <section id="exemple">
+        <h2 class="section-title"><span class="num">4</span>Exemple concret : E = {1,2,3,4,5}</h2>
+        <p class="section-sub">Les 32 parties de $E$ classées par taille.</p>
+
+        <div class="card green">
+          <span class="label green">Exemple</span>
+          <h4>Les 32 parties de $E = \{1,2,3,4,5\}$</h4>
+          <p>Puisque $n = 5$, il y a $2^5 = 32$ parties. On peut les classer par nombre d'éléments (cardinal) :</p>
+          <table>
+            <tr><th>Cardinal</th><th>Nombre</th><th>Exemples</th></tr>
+            <tr><td>0</td><td>1</td><td>$\varnothing$</td></tr>
+            <tr><td>1</td><td>5</td><td>$\{1\}, \{2\}, \{3\}, \{4\}, \{5\}$</td></tr>
+            <tr><td>2</td><td>10</td><td>$\{1,2\}, \{1,3\}, \{1,4\}, \{1,5\}, \{2,3\}, \ldots$</td></tr>
+            <tr><td>3</td><td>10</td><td>$\{1,2,3\}, \{1,2,4\}, \ldots$</td></tr>
+            <tr><td>4</td><td>5</td><td>$\{1,2,3,4\}, \{1,2,3,5\}, \ldots$</td></tr>
+            <tr><td>5</td><td>1</td><td>$E = \{1,2,3,4,5\}$</td></tr>
+          </table>
+          <p><strong>Vérification :</strong> $1 + 5 + 10 + 10 + 5 + 1 = 32 = 2^5$. La symétrie vient de $\binom{5}{k} = \binom{5}{5-k}$.</p>
+        </div>
+
+        <div class="card orange">
+          <span class="label orange">Astuce</span>
+          <h4>Le triangle de Pascal</h4>
+          <p>Les coefficients binomiaux forment le triangle de Pascal :</p>
+          <div class="formula">$$\begin{array}{ccccccccc} & & & 1 & & & & & \\ & & 1 & & 1 & & & & \\ & 1 & & 2 & & 1 & & & \\ 1 & & 3 & & 3 & & 1 & & \\ 1 & & 4 & & 6 & & 4 & & 1 \\ 1 & & 5 & & 10 & & 10 & & 5 & 1 \end{array}$$</div>
+          <p>La somme de la ligne $n$ vaut $2^n$.</p>
+        </div>
+      </section>
+
+      <!-- ================= AUTRES NOTIONS ================= -->
+      <section id="autres">
+        <h2 class="section-title"><span class="num">5</span>Permutations, arrangements, combinaisons</h2>
+        <p class="section-sub">Les quatre grandes formules du dénombrement, avec des exemples concrets.</p>
+
+        <div class="card accent">
+          <span class="label blue">Définition</span>
+          <h4>1. Permutations</h4>
+          <p>Une <strong>permutation</strong> d'un ensemble à $n$ éléments est un <strong>arrangement ordonné</strong> de ses $n$ éléments. Nombre :</p>
+          <div class="formula">$$n! = n \times (n-1) \times \cdots \times 2 \times 1$$</div>
+          <p><strong>Exemple :</strong> les permutations de $\{a,b,c\}$ sont $abc, acb, bac, bca, cab, cba$ — il y en a $3! = 6$.</p>
+        </div>
+
+        <div class="card green">
+          <span class="label green">Définition</span>
+          <h4>2. Arrangements</h4>
+          <p>Un <strong>arrangement</strong> de $k$ éléments parmi $n$ est une sélection <strong>ordonnée</strong> de $k$ éléments distincts. Nombre :</p>
+          <div class="formula">$$A_n^k = \frac{n!}{(n-k)!} = n \times (n-1) \times \cdots \times (n-k+1)$$</div>
+          <p><strong>Exemple :</strong> podium de 3 coureurs parmi 5. $A_5^3 = 5 \times 4 \times 3 = 60$.</p>
+        </div>
+
+        <div class="card orange">
+          <span class="label orange">Définition</span>
+          <h4>3. Combinaisons</h4>
+          <p>Une <strong>combinaison</strong> de $k$ éléments parmi $n$ est une sélection <strong>non ordonnée</strong> de $k$ éléments distincts. Nombre :</p>
+          <div class="formula">$$\binom{n}{k} = \frac{n!}{k!(n-k)!}$$</div>
+          <p><strong>Exemple :</strong> choisir 3 délégués parmi 5. $\binom{5}{3} = 10$.</p>
+        </div>
+
+        <div class="card red">
+          <span class="label red">Définition</span>
+          <h4>4. Arrangements avec répétition</h4>
+          <p>Un <strong>arrangement avec répétition</strong> de $k$ éléments parmi $n$ (éléments peuvent se répéter) :</p>
+          <div class="formula">$$n^k$$</div>
+          <p><strong>Exemple :</strong> code PIN à 4 chiffres (0-9) : $10^4 = 10\,000$.</p>
+        </div>
+
+        <div class="analogy">
+          <strong>Moyen mnémotechnique :</strong>
+          <ul>
+            <li><strong>Permutation</strong> : on range <em>tous</em> les éléments (ordre compte).</li>
+            <li><strong>Arrangement</strong> : on choisit <em>k</em> éléments et on les ordonne.</li>
+            <li><strong>Combinaison</strong> : on choisit <em>k</em> éléments sans ordre (comme une poignée).</li>
+            <li><strong>Répétition</strong> : on peut réutiliser les éléments.</li>
+          </ul>
+        </div>
+
+        <div class="card accent">
+          <span class="label blue">Tableau récapitulatif</span>
+          <h4>Choisir ou ordonner ?</h4>
+          <table>
+            <tr><th>Situation</th><th>Formule</th></tr>
+            <tr><td>Ordonner $n$ éléments distincts</td><td>$n!$</td></tr>
+            <tr><td>Choisir et ordonner $k$ parmi $n$</td><td>$A_n^k = \frac{n!}{(n-k)!}$</td></tr>
+            <tr><td>Choisir $k$ parmi $n$ (sans ordre)</td><td>$\binom{n}{k} = \frac{n!}{k!(n-k)!}$</td></tr>
+            <tr><td>Choisir $k$ parmi $n$ avec répétition, ordre compte</td><td>$n^k$</td></tr>
+            <tr><td>Choisir $k$ parmi $n$ avec répétition, ordre ne compte pas</td><td>$\binom{n+k-1}{k}$</td></tr>
+          </table>
+        </div>
+
+        <div class="pitfall">
+          <strong>Piège classique :</strong> « Combien de mots de 3 lettres distinctes peut-on former avec {A,B,C,D} ? » → <strong>Arrangement</strong> $A_4^3 = 24$ (l'ordre compte : ABC ≠ CBA). « Combien de groupes de 3 personnes parmi 4 ? » → <strong>Combinaison</strong> $\binom{4}{3} = 4$ (l'ordre ne compte pas).
+        </div>
+      </section>
+
+      <!-- ================= QCM ================= -->
+      <section id="qcm">
+        <h2 class="section-title"><span class="num">6</span>QCM interactif</h2>
+        <p class="section-sub">Testez votre compréhension avec ces questions à choix multiples.</p>
+
+        <div class="qcm-card" id="qcmCard">
+          <div id="questionArea">
+            <div class="qcm-q" id="questionText"></div>
+            <div class="qcm-options" id="optionsArea"></div>
+            <div class="qcm-explanation" id="explanation"></div>
+            <div class="qcm-controls">
+              <button class="btn btn-ghost" id="prevBtn">← Précédent</button>
+              <span class="muted" id="qCounter"></span>
+              <button class="btn btn-primary" id="nextBtn">Suivant →</button>
+            </div>
+          </div>
+          <div class="result-screen" id="resultScreen">
+            <div class="big" id="finalScore">0%</div>
+            <div class="msg" id="finalMsg"></div>
+            <button class="btn btn-success" id="restartBtn">🔄 Recommencer</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FORMULAIRE ================= -->
+      <section id="formulaire">
+        <h2 class="section-title"><span class="num">7</span>Formulaire</h2>
+        <div class="card accent">
+          <span class="label blue">À retenir</span>
+          <h4>Formules essentielles de dénombrement</h4>
+          <ul>
+            <li><strong>Parties d'un ensemble :</strong> $|\mathcal{P}(E)| = 2^n$.</li>
+            <li><strong>Permutations :</strong> $n!$.</li>
+            <li><strong>Arrangements :</strong> $A_n^k = \frac{n!}{(n-k)!}$.</li>
+            <li><strong>Combinaisons :</strong> $\binom{n}{k} = \frac{n!}{k!(n-k)!}$.</li>
+            <li><strong>Avec répétition (ordonné) :</strong> $n^k$.</li>
+            <li><strong>Avec répétition (non ordonné) :</strong> $\binom{n+k-1}{k}$.</li>
+            <li><strong>Symétrie :</strong> $\binom{n}{k} = \binom{n}{n-k}$.</li>
+            <li><strong>Pascal :</strong> $\binom{n}{k} = \binom{n-1}{k-1} + \binom{n-1}{k}$.</li>
+            <li><strong>Binôme :</strong> $(a+b)^n = \sum_{k=0}^{n} \binom{n}{k} a^k b^{n-k}$.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================= ASTUCES ================= -->
+      <section id="astuces">
+        <h2 class="section-title"><span class="num">8</span>Astuces & pièges</h2>
+        <div class="card green">
+          <span class="label green">Astuce 1</span>
+          <h4>L'ordre compte-t-il ?</h4>
+          <p>Si l'ordre compte (ABC ≠ CBA), utiliser un <strong>arrangement</strong>. Sinon, une <strong>combinaison</strong>. C'est la question numéro 1 à se poser.</p>
+        </div>
+        <div class="card green">
+          <span class="label green">Astuce 2</span>
+          <h4>Répétition autorisée ?</h4>
+          <p>Si on peut réutiliser les éléments (comme un code PIN), utiliser une <strong>puissance</strong> $n^k$. Sinon, une factorielle.</p>
+        </div>
+        <div class="card green">
+          <span class="label green">Astuce 3</span>
+          <h4>Le complément</h4>
+          <p>Pour compter « au moins un », il est souvent plus simple de compter « aucun » et de soustraire du total.</p>
+        </div>
+        <div class="card red">
+          <span class="label red">Piège 1</span>
+          <h4>Ne pas confondre $A_n^k$ et $\binom{n}{k}$</h4>
+          <p>$A_n^k$ est $k!$ fois plus grand que $\binom{n}{k}$. $A_n^k = k! \cdot \binom{n}{k}$.</p>
+        </div>
+        <div class="card red">
+          <span class="label red">Piège 2</span>
+          <h4>Le mot « distinct »</h4>
+          <p>« Éléments distincts » signifie sans répétition. « Avec répétition » signifie qu'on peut réutiliser un élément.</p>
+        </div>
+        <div class="card red">
+          <span class="label red">Piège 3</span>
+          <h4>Le mot « ordre »</h4>
+          <p>« Rang » et « ordre » sous-entendent que l'ordre compte. « Équipe » et « groupe » sous-entendent que l'ordre ne compte pas.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ KaTeX ============ -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<script>
+/* ============================================================
+   1. THÈME
+   ============================================================ */
+const themeBtn = document.getElementById('toggleTheme');
+const htmlEl = document.documentElement;
+function applyTheme(t) {
+  htmlEl.setAttribute('data-theme', t);
+  themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('theme', t);
+}
+applyTheme(localStorage.getItem('theme') || 'dark');
+themeBtn.addEventListener('click', () => {
+  applyTheme(htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+/* ============================================================
+   2. SIDEBAR
+   ============================================================ */
+const sidebar = document.getElementById('sidebar');
+const main = document.getElementById('main');
+const overlay = document.getElementById('overlay');
+const toggleBtn = document.getElementById('toggleSidebar');
+function isMobile() { return window.innerWidth <= 900; }
+toggleBtn.addEventListener('click', () => {
+  if (isMobile()) {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show', sidebar.classList.contains('open'));
+  } else {
+    sidebar.classList.toggle('collapsed');
+    main.classList.toggle('expanded');
+  }
+});
+overlay.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('show');
+});
+
+/* ============================================================
+   3. NAV
+   ============================================================ */
+const navLinks = document.querySelectorAll('#nav a');
+navLinks.forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (isMobile()) {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('show');
+    }
+  });
+});
+const sections = [...document.querySelectorAll('section')];
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+    }
+  });
+}, { rootMargin: '-40% 0px -55% 0px' });
+sections.forEach(s => observer.observe(s));
+
+/* ============================================================
+   4. QCM
+   ============================================================ */
+const QCM = [
+  {
+    q: "Que vaut $\\chi_A(x)$ si $x \\in A$ ?",
+    options: ["$0$", "$1$", "$x$", "$A$"],
+    correct: 1,
+    explain: "Par définition, $\\chi_A(x) = 1$ si $x \\in A$, et $0$ sinon. C'est un codage binaire de l'appartenance."
+  },
+  {
+    q: "Pourquoi la fonction caractéristique est-elle à valeurs dans $\\{0,1\\}$ ?",
+    options: ["Par convention arbitraire", "Parce qu'il y a deux réponses possibles : oui ou non", "Parce que $A$ a deux éléments", "Parce que $E$ a deux éléments"],
+    correct: 1,
+    explain: "Il y a exactement deux possibilités : $x \\in A$ (vrai) ou $x \\notin A$ (faux). On code vrai par $1$ et faux par $0$."
+  },
+  {
+    q: "Combien y a-t-il de parties d'un ensemble à 5 éléments ?",
+    options: ["$5$", "$10$", "$25$", "$32$"],
+    correct: 3,
+    explain: "$|\\mathcal{P}(E)| = 2^n = 2^5 = 32$. C'est le théorème fondamental du dénombrement des parties."
+  },
+  {
+    q: "Combien de permutations de $\\{a,b,c\\}$ ?",
+    options: ["$3$", "$6$", "$9$", "$27$"],
+    correct: 1,
+    explain: "$3! = 3 \\times 2 \\times 1 = 6$. Les permutations sont $abc, acb, bac, bca, cab, cba$."
+  },
+  {
+    q: "On veut choisir 3 délégués parmi 5 personnes. Combien de choix ?",
+    options: ["$5$", "$10$", "$60$", "$125$"],
+    correct: 1,
+    explain: "L'ordre ne compte pas (un groupe de 3), donc c'est une combinaison : $\\binom{5}{3} = \\frac{5!}{3!\\,2!} = 10$."
+  },
+  {
+    q: "Combien de podiums possibles pour 3 coureurs parmi 5 ?",
+    options: ["$10$", "$15$", "$60$", "$125$"],
+    correct: 2,
+    explain: "L'ordre compte (1er, 2e, 3e), c'est un arrangement : $A_5^3 = 5 \\times 4 \\times 3 = 60$."
+  },
+  {
+    q: "Un code PIN à 4 chiffres (0-9) avec répétition possible : combien de codes ?",
+    options: ["$4^10$", "$10^4$", "$A_{10}^4$", "$\\binom{10}{4}$"],
+    correct: 1,
+    explain: "Chaque chiffre a 10 choix indépendants, et la répétition est autorisée : $10^4 = 10\\,000$."
+  },
+  {
+    q: "Quelle est la relation entre $A_n^k$ et $\\binom{n}{k}$ ?",
+    options: ["$A_n^k = \\binom{n}{k}$", "$A_n^k = k! \\cdot \\binom{n}{k}$", "$A_n^k = \\binom{n}{k} / k!$", "$A_n^k = n \\cdot \\binom{n}{k}$"],
+    correct: 1,
+    explain: "Un arrangement est une combinaison suivie d'un ordre : $A_n^k = k! \\cdot \\binom{n}{k}$."
+  },
+  {
+    q: "L'application $\\varphi : \\mathcal{P}(E) \\to \\{0,1\\}^E$ définie par $\\varphi(A) = \\chi_A$ est :",
+    options: ["injective seulement", "surjective seulement", "bijective", "ni l'un ni l'autre"],
+    correct: 2,
+    explain: "Elle est bijective : injective (deux parties distinctes ont des caractéristiques distinctes) et surjective (toute fonction $f : E \\to \\{0,1\\}$ est $\\chi_A$ pour $A = \\{x : f(x)=1\\}$)."
+  },
+  {
+    q: "Le nombre de parties de cardinal $k$ dans un ensemble à $n$ éléments est :",
+    options: ["$n^k$", "$A_n^k$", "$\\binom{n}{k}$", "$k!$"],
+    correct: 2,
+    explain: "Choisir une partie de cardinal $k$, c'est choisir $k$ éléments sans ordre : $\\binom{n}{k}$."
+  }
+];
+
+let currentQ = 0;
+let answers = new Array(QCM.length).fill(null);
+let score = 0;
+let answered = new Array(QCM.length).fill(false);
+
+const questionText = document.getElementById('questionText');
+const optionsArea = document.getElementById('optionsArea');
+const explanation = document.getElementById('explanation');
+const qCounter = document.getElementById('qCounter');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const resultScreen = document.getElementById('resultScreen');
+const questionArea = document.getElementById('questionArea');
+const finalScore = document.getElementById('finalScore');
+const finalMsg = document.getElementById('finalMsg');
+const restartBtn = document.getElementById('restartBtn');
+
+function renderMath(el) {
+  if (window.renderMathInElement) {
+    renderMathInElement(el, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false
+    });
+  }
+}
+
+function renderQuestion() {
+  const q = QCM[currentQ];
+  questionText.innerHTML = `<span class="qnum">Q${currentQ + 1}/${QCM.length}</span> ${q.q}`;
+  optionsArea.innerHTML = '';
+  explanation.classList.remove('show');
+  explanation.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'qcm-option';
+    btn.innerHTML = `<span class="marker">${String.fromCharCode(65 + i)}</span><span>${opt}</span>`;
+    btn.addEventListener('click', () => selectOption(i));
+    if (answered[currentQ]) {
+      btn.disabled = true;
+      if (i === q.correct) btn.classList.add('correct');
+      else if (i === answers[currentQ]) btn.classList.add('wrong');
+    }
+    optionsArea.appendChild(btn);
+  });
+  if (answered[currentQ]) {
+    explanation.innerHTML = `<strong>Explication :</strong> ${q.explain}`;
+    explanation.classList.add('show');
+  }
+  qCounter.textContent = `Question ${currentQ + 1} / ${QCM.length}`;
+  prevBtn.disabled = currentQ === 0;
+  nextBtn.textContent = currentQ === QCM.length - 1 ? 'Voir le résultat' : 'Suivant →';
+  renderMath(questionArea);
+}
+
+function selectOption(i) {
+  if (answered[currentQ]) return;
+  const q = QCM[currentQ];
+  answers[currentQ] = i;
+  answered[currentQ] = true;
+  if (i === q.correct) score++;
+  const buttons = optionsArea.querySelectorAll('.qcm-option');
+  buttons.forEach((btn, idx) => {
+    btn.disabled = true;
+    if (idx === q.correct) btn.classList.add('correct');
+    else if (idx === i) btn.classList.add('wrong');
+  });
+  explanation.innerHTML = `<strong>Explication :</strong> ${q.explain}`;
+  explanation.classList.add('show');
+  renderMath(explanation);
+}
+
+prevBtn.addEventListener('click', () => {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+});
+nextBtn.addEventListener('click', () => {
+  if (currentQ < QCM.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    showResult();
+  }
+});
+
+function showResult() {
+  questionArea.style.display = 'none';
+  resultScreen.classList.add('show');
+  const pct = Math.round(score / QCM.length * 100);
+  finalScore.textContent = pct + '%';
+  let msg = pct >= 80 ? '🏆 Excellent !' : pct >= 50 ? '👍 Bon niveau, continuez !' : '💪 Révisez et recommencez.';
+  finalMsg.textContent = `Vous avez ${score} bonnes réponses sur ${QCM.length}. ${msg}`;
+}
+
+restartBtn.addEventListener('click', () => {
+  currentQ = 0;
+  answers = new Array(QCM.length).fill(null);
+  answered = new Array(QCM.length).fill(false);
+  score = 0;
+  questionArea.style.display = 'block';
+  resultScreen.classList.remove('show');
+  renderQuestion();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderQuestion();
+  setTimeout(() => {
+    if (window.renderMathInElement) {
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: '$$', right: '$$', display: true},
+          {left: '$', right: '$', display: false}
+        ],
+        throwOnError: false
+      });
+    }
+  }, 300);
+});
+</script>
+</body>
+</html>
